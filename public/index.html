@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outreach Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080b0f;
+    --bg2: #0d1117;
+    --bg3: #131920;
+    --border: #1e2730;
+    --border2: #243040;
+    --accent: #00e5ff;
+    --accent2: #0099bb;
+    --green: #00ff88;
+    --green2: #00cc6a;
+    --red: #ff4455;
+    --yellow: #ffcc00;
+    --text: #e8edf2;
+    --text2: #8899aa;
+    --text3: #445566;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 32px 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text2);
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .status-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text3);
+    transition: background 0.3s;
+  }
+  .status-dot.running { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: pulse 1s infinite; }
+  .status-dot.done { background: var(--green); }
+  .status-dot.error { background: var(--red); }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* Input section */
+  .input-section {
+    padding: 40px 0 32px;
+  }
+
+  .input-label {
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .domain-input {
+    flex: 1;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .domain-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.08);
+  }
+
+  .domain-input::placeholder { color: var(--text3); }
+
+  .run-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 28px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .run-btn:hover { background: #33ecff; transform: translateY(-1px); }
+  .run-btn:active { transform: translateY(0); }
+  .run-btn:disabled { background: var(--text3); cursor: not-allowed; transform: none; }
+
+  /* Pipeline stages bar */
+  .stages-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .stage-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stage-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--border2);
+    transition: background 0.3s;
+  }
+
+  .stage-card.active::before { background: var(--accent); }
+  .stage-card.done::before { background: var(--green); }
+  .stage-card.active { border-color: var(--border2); }
+
+  .stage-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    margin-bottom: 4px;
+    letter-spacing: 0.08em;
+  }
+
+  .stage-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+    transition: color 0.3s;
+  }
+
+  .stage-card.active .stage-name { color: var(--accent); }
+  .stage-card.done .stage-name { color: var(--green); }
+
+  .stage-count {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--text3);
+    margin-top: 6px;
+    transition: color 0.3s;
+  }
+
+  .stage-card.done .stage-count { color: var(--text); }
+
+  /* Main layout */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 768px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .stages-bar { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* Panel */
+  .panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Contacts table */
+  .contacts-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .contacts-table th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .contacts-table td {
+    padding: 10px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  .contacts-table tr:last-child td { border-bottom: none; }
+
+  .contacts-table tr {
+    transition: background 0.15s;
+    animation: rowIn 0.3s ease;
+  }
+
+  .contacts-table tr:hover { background: var(--bg3); }
+
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .name-cell { font-weight: 600; color: var(--text); }
+  .title-cell { color: var(--text2); font-size: 12px; }
+  .email-cell { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+  .company-cell { color: var(--text2); font-size: 12px; }
+
+  .sent-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(0,255,136,0.1);
+    color: var(--green);
+    border: 1px solid rgba(0,255,136,0.2);
+  }
+
+  .failed-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(255,68,85,0.1);
+    color: var(--red);
+    border: 1px solid rgba(255,68,85,0.2);
+  }
+
+  /* Log panel */
+  .log-panel {
+    display: flex;
+    flex-direction: column;
+    height: 480px;
+  }
+
+  .log-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.8;
+  }
+
+  .log-body::-webkit-scrollbar { width: 4px; }
+  .log-body::-webkit-scrollbar-track { background: transparent; }
+  .log-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .log-line {
+    display: flex;
+    gap: 8px;
+    animation: logIn 0.2s ease;
+    padding: 1px 0;
+  }
+
+  @keyframes logIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .log-ts { color: var(--text3); flex-shrink: 0; }
+  .log-msg { color: var(--text2); }
+  .log-msg.info { color: var(--text2); }
+  .log-msg.success { color: var(--green); }
+  .log-msg.error { color: var(--red); }
+  .log-msg.warn { color: var(--yellow); }
+  .log-msg.step { color: var(--accent); font-weight: 500; }
+  .log-msg.data { color: var(--text3); }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.4s;
+  }
+
+  .stat-card.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .stat-val {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    font-family: var(--mono);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Empty state */
+  .empty-state {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text3);
+    font-size: 13px;
+  }
+
+  .empty-icon { font-size: 32px; margin-bottom: 12px; }
+
+  /* Scrollable table wrapper */
+  .table-wrap {
+    overflow-x: auto;
+    max-height: 480px;
+    overflow-y: auto;
+  }
+
+  .table-wrap::-webkit-scrollbar { width: 4px; height: 4px; }
+  .table-wrap::-webkit-scrollbar-track { background: transparent; }
+  .table-wrap::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .spinner {
+    display: inline-block;
+    width: 12px; height: 12px;
+    border: 2px solid rgba(0,229,255,0.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .badge-count {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 1px 8px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text2);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div>
+        <div class="logo-text">Outreach Pipeline</div>
+        <div class="logo-sub">Automated · Zero Human Handoffs</div>
+      </div>
+    </div>
+    <div class="status-pill">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText" style="font-family:var(--mono)">Idle</span>
+    </div>
+  </header>
+
+  <div class="input-section">
+    <div class="input-label">▸ Seed Domain</div>
+    <div class="input-row">
+      <input
+        type="text"
+        class="domain-input"
+        id="domainInput"
+        placeholder="stripe.com"
+        value="stripe.com"
+      />
+      <button class="run-btn" id="runBtn" onclick="runPipeline()">
+        <span>▶ Run Pipeline</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Stage progress -->
+  <div class="stages-bar">
+    <div class="stage-card" id="stage1">
+      <div class="stage-num">STAGE 01</div>
+      <div class="stage-name">Ocean.io</div>
+      <div class="stage-count" id="s1count">—</div>
+    </div>
+    <div class="stage-card" id="stage2">
+      <div class="stage-num">STAGE 02</div>
+      <div class="stage-name">Prospeo</div>
+      <div class="stage-count" id="s2count">—</div>
+    </div>
+    <div class="stage-card" id="stage3">
+      <div class="stage-num">STAGE 03</div>
+      <div class="stage-name">Hunter.io</div>
+      <div class="stage-count" id="s3count">—</div>
+    </div>
+    <div class="stage-card" id="stage4">
+      <div class="stage-num">STAGE 04</div>
+      <div class="stage-name">Brevo</div>
+      <div class="stage-count" id="s4count">—</div>
+    </div>
+  </div>
+
+  <!-- Stats (shown after complete) -->
+  <div class="stats-bar" id="statsBar" style="display:none">
+    <div class="stat-card" id="stat0"><div class="stat-val" id="sv0">0</div><div class="stat-label">Lookalikes</div></div>
+    <div class="stat-card" id="stat1"><div class="stat-val" id="sv1">0</div><div class="stat-label">Contacts</div></div>
+    <div class="stat-card" id="stat2"><div class="stat-val" id="sv2">0</div><div class="stat-label">Emails Found</div></div>
+    <div class="stat-card" id="stat3"><div class="stat-val" id="sv3" style="color:var(--green)">0</div><div class="stat-label">Sent</div></div>
+    <div class="stat-card" id="stat4"><div class="stat-val" id="sv4" style="color:var(--red)">0</div><div class="stat-label">Failed</div></div>
+  </div>
+
+  <!-- Main grid -->
+  <div class="main-grid">
+    <!-- Contacts panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          👤 Contacts
+          <span class="badge-count" id="contactCount">0</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="emptyContacts" class="empty-state">
+          <div class="empty-icon">🎯</div>
+          Enter a seed domain and run the pipeline
+        </div>
+        <table class="contacts-table" id="contactsTable" style="display:none">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Title</th>
+              <th>Company</th>
+              <th>Email</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="contactsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Log panel -->
+    <div class="panel log-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          ⚡ Live Logs
+        </div>
+        <button onclick="clearLogs()" style="background:none;border:none;color:var(--text3);font-size:11px;cursor:pointer;font-family:var(--mono)">clear</button>
+      </div>
+      <div class="log-body" id="logBody">
+        <div class="log-line">
+          <span class="log-msg" style="color:var(--text3)">Waiting for pipeline to start...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let ws = null;
+let contactsData = [];
+
+function connectWS() {
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${protocol}//${location.host}`);
+
+  ws.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+    handleMessage(data);
+  };
+
+  ws.onclose = () => setTimeout(connectWS, 2000);
+}
+
+function handleMessage(data) {
+  switch(data.type) {
+    case 'start':
+      setStatus('running', 'Running...');
+      clearContacts();
+      break;
+
+    case 'stage':
+      setStageActive(data.stage);
+      addLog('step', `▶ Stage ${data.stage}/4 — ${data.label}`);
+      break;
+
+    case 'stage1_done':
+      setStageCount(1, data.domains.length + ' companies');
+      setStageDone(1);
+      break;
+
+    case 'stage2_done':
+      setStageCount(2, data.contacts.length + ' contacts');
+      setStageDone(2);
+      addContacts(data.contacts, false);
+      break;
+
+    case 'stage3_done':
+      setStageCount(3, data.contacts.length + ' emails');
+      setStageDone(3);
+      updateContactEmails(data.contacts);
+      break;
+
+    case 'stage4_done':
+      const sent = data.results.results?.filter(r => r.status === 'sent').length ?? data.results.sent;
+      setStageCount(4, sent + ' sent');
+      setStageDone(4);
+      updateSendStatus(data.results.results ?? []);
+      break;
+
+    case 'log':
+      addLog(data.level, data.text);
+      break;
+
+    case 'complete':
+      setStatus('done', 'Complete');
+      showStats(data.stats);
+      document.getElementById('runBtn').disabled = false;
+      document.getElementById('runBtn').innerHTML = '<span>▶ Run Again</span>';
+      break;
+
+    case 'error':
+      setStatus('error', 'Error');
+      addLog('error', '✖ ' + data.message);
+      document.getElementById('runBtn').disabled = false;
+      document.getElementById('runBtn').innerHTML = '<span>▶ Run Pipeline</span>';
+      break;
+  }
+}
+
+function runPipeline() {
+  const domain = document.getElementById('domainInput').value.trim();
+  if (!domain) return;
+
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('runBtn').innerHTML = '<span class="spinner"></span><span>Running...</span>';
+
+  // Reset stages
+  [1,2,3,4].forEach(n => {
+    document.getElementById(`stage${n}`).className = 'stage-card';
+    document.getElementById(`s${n}count`).textContent = '—';
+  });
+
+  document.getElementById('statsBar').style.display = 'none';
+  clearLogs();
+  contactsData = [];
+
+  fetch('/api/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ domain })
+  });
+}
+
+function setStatus(state, text) {
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot ' + state;
+  document.getElementById('statusText').textContent = text;
+}
+
+function setStageActive(n) {
+  document.getElementById(`stage${n}`).classList.add('active');
+}
+
+function setStageDone(n) {
+  const el = document.getElementById(`stage${n}`);
+  el.classList.remove('active');
+  el.classList.add('done');
+}
+
+function setStageCount(n, text) {
+  document.getElementById(`s${n}count`).textContent = text;
+}
+
+function addLog(level, text) {
+  const body = document.getElementById('logBody');
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  const clean = text.replace(/\x1b\[[0-9;]*m/g, '').replace(/[✔✖ℹ⚠▶]/g, '').trim();
+  if (!clean) return;
+  line.innerHTML = `<span class="log-msg ${level}">${escHtml(clean)}</span>`;
+  body.appendChild(line);
+  body.scrollTop = body.scrollHeight;
+}
+
+function clearLogs() {
+  document.getElementById('logBody').innerHTML = '';
+}
+
+function clearContacts() {
+  contactsData = [];
+  document.getElementById('contactsBody').innerHTML = '';
+  document.getElementById('contactsTable').style.display = 'none';
+  document.getElementById('emptyContacts').style.display = 'block';
+  document.getElementById('contactCount').textContent = '0';
+}
+
+function addContacts(contacts, withEmail) {
+  const tbody = document.getElementById('contactsBody');
+  document.getElementById('contactsTable').style.display = 'table';
+  document.getElementById('emptyContacts').style.display = 'none';
+
+  contacts.forEach(c => {
+    contactsData.push(c);
+    const tr = document.createElement('tr');
+    tr.dataset.email = c.email ?? c.domain + '_' + c.name;
+    tr.innerHTML = `
+      <td class="name-cell">${escHtml(c.name ?? '—')}</td>
+      <td class="title-cell">${escHtml((c.title ?? '—').slice(0,35))}${(c.title?.length??0)>35?'…':''}</td>
+      <td class="company-cell">${escHtml(c.company ?? c.domain ?? '—')}</td>
+      <td class="email-cell" id="em_${slugify(c.name)}">${c.email ? escHtml(c.email) : '<span style="color:var(--text3)">resolving...</span>'}</td>
+      <td id="st_${slugify(c.name)}"><span style="color:var(--text3);font-size:10px;font-family:var(--mono)">pending</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('contactCount').textContent = contactsData.length;
+}
+
+function updateContactEmails(contacts) {
+  contacts.forEach(c => {
+    const emEl = document.getElementById(`em_${slugify(c.name)}`);
+    if (emEl && c.email) emEl.textContent = c.email;
+  });
+}
+
+function updateSendStatus(results) {
+  results.forEach(r => {
+    const stEl = document.getElementById(`st_${slugify(r.name)}`);
+    if (!stEl) return;
+    if (r.status === 'sent') {
+      stEl.innerHTML = '<span class="sent-badge">✓ Sent</span>';
+    } else if (r.status === 'failed') {
+      stEl.innerHTML = '<span class="failed-badge">✗ Failed</span>';
+    }
+  });
+}
+
+function showStats(stats) {
+  const bar = document.getElementById('statsBar');
+  bar.style.display = 'grid';
+  document.getElementById('sv0').textContent = stats.lookalikes;
+  document.getElementById('sv1').textContent = stats.contacts;
+  document.getElementById('sv2').textContent = stats.resolved;
+  document.getElementById('sv3').textContent = stats.sent;
+  document.getElementById('sv4').textContent = stats.failed;
+  [0,1,2,3,4].forEach((i, idx) => {
+    setTimeout(() => {
+      document.getElementById(`stat${i}`).classList.add('visible');
+    }, idx * 80);
+  });
+}
+
+function slugify(str) {
+  return (str ?? '').toLowerCase().replace(/[^a-z0-9]/g, '_');
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+connectWS();
+</script>
+</body>
+</html>
