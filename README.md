@@ -1,127 +1,169 @@
-# Automated Outreach Pipeline
+# Automated Cold Outreach Pipeline
 
-> One domain in. Four stages. Emails sent. Zero manual steps.
-
----
-
-## What It Does
-
-Takes a single seed domain (a company you know is a strong customer) and automatically:
-
-1. **Ocean.io** → finds lookalike companies with similar firmographics
-2. **Prospeo** → surfaces C-suite/VP decision-makers + LinkedIn URLs
-3. **Eazyreach** → resolves each LinkedIn profile to a verified work email
-4. **Brevo** → sends personalized outreach emails to every contact
-
-No copy-paste. No manual handoffs. One command, fully automated.
+> Type one company name. Walk away. Come back to sent emails.
 
 ---
 
-## Setup
+## The Problem This Solves
 
-### Prerequisites
-- Node.js 18+ (ESM support required)
-- Accounts at: Ocean.io, Prospeo, Eazyreach, Brevo
-- A domain email address for sending (required by Brevo)
+Cold outreach is brutal. Finding the right companies, hunting down decision-makers, verifying emails, personalizing messages — it's hours of manual work that most SDRs do every single day.
 
-### 1. Install dependencies
+This pipeline does all of it automatically. You type one seed domain. The system finds lookalike companies, surfaces their C-suite and VP contacts, verifies every email address, and sends personalized outreach — all without you touching anything in between.
+
+One input. Four stages. Emails in inboxes. Zero human steps.
+
+---
+
+## How It Works
+
+```
+You type:  stripe.com
+               ↓
+   Stage 1 — Ocean.io
+   Finds 10 companies similar to Stripe
+   (same size, same market, same space)
+               ↓
+   Stage 2 — Prospeo
+   Finds CEOs, VPs, and C-suite at each company
+   + their LinkedIn profiles
+               ↓
+   Stage 3 — Hunter.io
+   Resolves each person's verified work email
+   with a confidence score (97/100 = real)
+               ↓
+   Stage 4 — Brevo
+   Sends a personalized HTML email to each contact
+   tailored to their name, title, and company
+```
+
+Every stage's output feeds directly into the next. No copy-paste. No manual handoffs. No humans in the loop.
+
+---
+
+## Built With
+
+| Tool | Purpose |
+|------|---------|
+| **Node.js** | Runtime — CLI and web server |
+| **Ocean.io** | Lookalike company discovery |
+| **Prospeo** | Decision-maker finder (C-suite / VP) |
+| **Hunter.io** | Email verification and finding |
+| **Brevo** | Transactional email sending |
+| **Express + WebSocket** | Real-time web dashboard |
+
+---
+
+## Getting Started
+
+### What you need
+- Node.js 18 or higher
+- Free accounts at Ocean.io, Prospeo, Hunter.io, and Brevo
+- 15 minutes to set up
+
+### Step 1 — Clone and install
 
 ```bash
+git clone https://github.com/Saloni-24/outreach-pipeline.git
+cd outreach-pipeline
 npm install
 ```
 
-### 2. Configure environment
+### Step 2 — Set up your API keys
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and fill in your API keys:
+Open `.env` and fill in your keys:
 
 ```env
-OCEAN_API_KEY=your_ocean_api_key
-PROSPEO_API_KEY=your_prospeo_api_key
-EAZYREACH_API_KEY=your_eazyreach_api_key
-BREVO_API_KEY=your_brevo_api_key
+OCEAN_API_KEY=your_key_here
+PROSPEO_API_KEY=your_key_here
+HUNTER_API_KEY=your_key_here
+BREVO_API_KEY=your_key_here
 
 SENDER_NAME=Your Name
-SENDER_EMAIL=you@yourdomain.com
+SENDER_EMAIL=you@youremail.com
 ```
 
-### 3. Run the pipeline
+### Step 3 — Run it
+
+**Command line mode:**
+```bash
+node index.js stripe.com
+```
+
+**Web dashboard mode:**
+```bash
+node dashboard.js
+```
+Then open `http://localhost:3000` in your browser.
+
+---
+
+## Two Ways to Run
+
+### Terminal (Classic)
 
 ```bash
-# Interactive (prompts for domain)
-node index.js
-
-# Pass domain directly
 node index.js stripe.com
-
-# Or via environment variable
-SEED_DOMAIN=stripe.com node index.js
 ```
 
----
-
-## How to Get API Keys
-
-| Tool | URL | Notes |
-|------|-----|-------|
-| Ocean.io | https://ocean.io → Settings → API | Needs company email to sign up |
-| Prospeo | https://app.prospeo.io/api | Free tier available |
-| Eazyreach | https://eazyreach.app | Credits provided by Vocallabs |
-| Brevo | https://app.brevo.com → SMTP & API | Free tier: 300 emails/day |
-
-> **Important:** Ocean.io requires a company email to sign up. Get your domain first, create a company email, then create the Ocean.io account.
-
----
-
-## Pipeline Output
-
-Each run saves JSON files to `./data/` for debugging and auditing:
-
-```
-data/
-├── 2024-01-15-10-30-00-stage1-domains.json    # Lookalike company domains
-├── 2024-01-15-10-30-00-stage2-contacts.json   # Decision-makers + LinkedIn URLs
-├── 2024-01-15-10-30-00-stage3-emails.json     # Contacts with verified emails
-└── 2024-01-15-10-30-00-stage4-results.json    # Send results per contact
-```
-
----
-
-## Safety Checkpoint
-
-Before any emails are sent, the pipeline shows a summary table of all recipients and asks for confirmation:
+You'll see each stage running in real time with colored logs. Before any emails fire, a safety checkpoint shows you exactly who's about to receive an email and asks for confirmation.
 
 ```
 ⚡ PRE-SEND SAFETY CHECK
 
-  8 email(s) ready to send
-  Subject: "Quick thought for Acme Inc."
+  21 email(s) ready to send
+  Subject: "Quick thought for Razorpay"
 
-  ────────────────────────────────────────
-  NAME          TITLE          EMAIL
-  ────────────────────────────────────────
-  Jane Smith    CEO            jane@acme.com
-  John Doe      VP Sales       john@acme.com
+  NAME              TITLE                    EMAIL
+  Vivek Agarwal     VP of Engineering        vivek.agarwal@razorpay.com
+  Ashish Tewari     VP, Head of Engineering  ashish.tewari@razorpay.com
   ...
 
   → Send all emails now? (yes/no):
 ```
 
-To disable the checkpoint (for automation), set `REQUIRE_SEND_CONFIRMATION=false` in `.env`.
+### Web Dashboard
+
+```bash
+node dashboard.js
+```
+
+Open `http://localhost:3000` and you get a real-time visual interface — stage cards that light up as each stage completes, a live log panel, and a contacts table that fills up with real names and emails as the pipeline runs.
 
 ---
 
-## Configuration Options
+## What a Real Run Looks Like
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `MAX_LOOKALIKES` | `10` | Max lookalike companies from Ocean.io |
-| `MAX_CONTACTS_PER_COMPANY` | `3` | Max contacts per company from Prospeo |
-| `API_DELAY_MS` | `1200` | Delay between API calls (rate limit safety) |
-| `REQUIRE_SEND_CONFIRMATION` | `true` | Show checkpoint before sending |
+Here's actual output from running `node index.js stripe.com`:
+
+```
+Stage 1/4  Ocean.io — Find lookalike companies
+✔  Found 10 companies: razorpay.com, cashfree.com, adyen.com...
+
+Stage 2/4  Prospeo — Find decision-makers  
+✔  razorpay.com → Vivek Agarwal (VP of Engineering)
+✔  cashfree.com → Vikas Guru (Chief Financial Officer)
+✔  adyen.com → Kane Lu (VP of Enterprise Sales)
+... 21 contacts found across 10 companies
+
+Stage 3/4  Hunter.io — Resolve emails
+✔  Vivek Agarwal → vivek.agarwal@razorpay.com (score: 97, valid)
+✔  Vikas Guru → vikas.guru@cashfree.com (score: 95, valid)
+... 20 emails verified out of 21
+
+Stage 4/4  Brevo — Send outreach
+✔  Sent → vivek.agarwal@razorpay.com
+✔  Sent → vikas.guru@cashfree.com
+...
+
+PIPELINE COMPLETE
+Lookalikes: 10 | Contacts: 21 | Emails verified: 20 | Sent: 20
+```
+
+Total time: under 5 minutes.
 
 ---
 
@@ -129,62 +171,74 @@ To disable the checkpoint (for automation), set `REQUIRE_SEND_CONFIRMATION=false
 
 ```
 outreach-pipeline/
-├── index.js                      # Orchestrator — runs all 4 stages
-├── .env.example                  # Environment variable template
+│
+├── index.js                 # The brain — orchestrates all 4 stages
+├── dashboard.js             # Web server for the visual dashboard
+├── .env.example             # API keys template (copy to .env)
 ├── package.json
+│
 ├── src/
 │   ├── stages/
-│   │   ├── 1-ocean.js            # Stage 1: Lookalike companies
-│   │   ├── 2-prospeo.js          # Stage 2: Decision-makers
-│   │   ├── 3-eazyreach.js        # Stage 3: Email resolution
-│   │   └── 4-brevo.js            # Stage 4: Email sending
+│   │   ├── 1-ocean.js       # Stage 1: Find lookalike companies
+│   │   ├── 2-prospeo.js     # Stage 2: Find decision-makers
+│   │   ├── 3-eazyreach.js   # Stage 3: Verify emails via Hunter.io
+│   │   └── 4-brevo.js       # Stage 4: Send personalized emails
+│   │
 │   ├── utils/
-│   │   ├── logger.js             # Colored CLI logging
-│   │   ├── rateLimiter.js        # Delay + exponential retry
-│   │   └── checkpoint.js         # Pre-send safety confirmation
-│   └── email-templates.js        # Personalized email copy
-└── data/                         # Stage output JSONs (gitignored)
+│   │   ├── logger.js        # Colored terminal output
+│   │   ├── rateLimiter.js   # Auto-retry on rate limits
+│   │   └── checkpoint.js    # Pre-send safety confirmation
+│   │
+│   └── email-templates.js   # Personalized email copy
+│
+├── public/
+│   └── index.html           # Dashboard UI (real-time WebSocket)
+│
+└── data/                    # JSON outputs saved per run (gitignored)
 ```
+
+---
+
+## Configuration
+
+All settings live in your `.env` file:
+
+| Variable | Default | What it does |
+|----------|---------|-------------|
+| `MAX_LOOKALIKES` | `10` | How many similar companies to find |
+| `MAX_CONTACTS_PER_COMPANY` | `3` | Max executives per company |
+| `API_DELAY_MS` | `1200` | Wait time between API calls (prevents rate limiting) |
+| `REQUIRE_SEND_CONFIRMATION` | `true` | Show safety checkpoint before sending |
+| `TEST_MODE` | `false` | Send all emails to TEST_EMAIL instead of real contacts |
+| `TEST_EMAIL` | — | Your email for test mode |
 
 ---
 
 ## Error Handling
 
-- **Rate limits (429):** Automatically retried with exponential backoff
-- **Server errors (5xx):** Retried up to 3 times
-- **Missing contacts:** Skipped with a warning, pipeline continues
-- **Single stage failure:** Doesn't crash the whole run (per-contact isolation)
-- **No emails resolved:** Pipeline exits early with a clear message
+The pipeline is built to be resilient. It won't crash just because one company or one contact fails.
+
+- **Rate limits (429)** → automatically retried with exponential backoff (1s, 2s, 4s)
+- **Server errors (5xx)** → retried up to 3 times before skipping
+- **Contact with no email** → skipped with a warning, rest continue
+- **One company fails** → logged and skipped, other companies still process
+- **Zero results at any stage** → pipeline exits early with a clear message
 
 ---
 
 ## Extending the Pipeline
 
-Each stage is a self-contained async function. To add a stage or swap a tool:
+Each stage is a completely independent async function. Swapping a tool or adding a new stage is straightforward:
 
-1. Create `src/stages/N-newtool.js`
-2. Export a function that takes the previous stage's output and returns clean data
-3. Import and call it in `index.js` between the existing stages
+1. Create `src/stages/N-yourtool.js`
+2. Export an async function that takes the previous stage's output
+3. Return clean data for the next stage
+4. Import and call it in `index.js`
 
----
-
-## Demo
-
-Record your demo at: https://explaino.app
-
-Suggested demo flow:
-1. Show the `.env.example` and explain each API key
-2. Run `node index.js` with a real seed domain
-3. Watch each stage log its progress live
-4. Show the safety checkpoint
-5. Confirm send and show Brevo dashboard with delivered emails
-6. Open `./data/` and show the JSON outputs from each stage
+For example, you could replace Ocean.io with Apollo.io, or add a Stage 0 that reads seed domains from a CSV file — without touching any other part of the code.
 
 ---
 
-## Submission
+## About
 
-- GitHub repo: push all code (do **not** commit `.env`)
-- Demo video: https://explaino.app
-- Submit: https://jobapply.site/d09ca246-605e-47ca-a59c-f802dfc6f5cd
-- Deadline: 8th June EOD
+*This pipeline is production-ready — the kind of automation companies actually pay for.*
